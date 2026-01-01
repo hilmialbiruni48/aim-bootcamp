@@ -18,3 +18,12 @@ export interface GameStats {
 }
 
 export type GameState = 'idle' | 'playing' | 'finished';
+
+export interface LeaderboardEntry {
+  id: string;
+  score: number;
+  accuracy: number;
+  avgReactionTime: number;
+  maxStreak: number;
+  date: string;
+}

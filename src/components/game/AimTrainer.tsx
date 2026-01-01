@@ -1,6 +1,7 @@
-import { useRef, useCallback, useEffect } from 'react';
+import { useRef, useCallback, useEffect, useState } from 'react';
 import { useGameEngine } from '@/hooks/useGameEngine';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
+import { useLeaderboard } from '@/hooks/useLeaderboard';
 import { StartScreen } from './StartScreen';
 import { HUD } from './HUD';
 import { GameCanvas } from './GameCanvas';
@@ -9,7 +10,10 @@ import { ResultScreen } from './ResultScreen';
 export const AimTrainer = () => {
   const playAreaRef = useRef<HTMLDivElement>(null);
   const { playHitSound, playMissSound, playStartSound, playEndSound } = useSoundEffects();
+  const { entries, addEntry } = useLeaderboard();
   const prevGameState = useRef<string>('idle');
+  const [newEntryId, setNewEntryId] = useState<string | undefined>();
+  const [newRank, setNewRank] = useState<number | undefined>();
   
   const {
     gameState,
@@ -23,17 +27,28 @@ export const AimTrainer = () => {
     resetGame,
   } = useGameEngine(playAreaRef as React.RefObject<HTMLElement>);
 
-  // Play sound effects on game state changes
+  // Play sound effects on game state changes and save to leaderboard
   useEffect(() => {
     if (prevGameState.current !== gameState) {
       if (gameState === 'playing') {
         playStartSound();
+        setNewEntryId(undefined);
+        setNewRank(undefined);
       } else if (gameState === 'finished') {
         playEndSound();
+        // Add score to leaderboard
+        const rank = addEntry(stats);
+        if (rank > 0) {
+          setNewRank(rank);
+          // Get the newest entry ID
+          const latestEntries = JSON.parse(localStorage.getItem('reflex-protocol-leaderboard') || '[]');
+          const newEntry = latestEntries.find((e: { score: number }) => e.score === stats.score);
+          if (newEntry) setNewEntryId(newEntry.id);
+        }
       }
       prevGameState.current = gameState;
     }
-  }, [gameState, playStartSound, playEndSound]);
+  }, [gameState, playStartSound, playEndSound, addEntry, stats]);
 
   // Wrap handlers with sound effects
   const handleHitWithSound = useCallback((id: string) => {
@@ -49,7 +64,7 @@ export const AimTrainer = () => {
   return (
     <div ref={playAreaRef} className="fixed inset-0 overflow-hidden">
       {gameState === 'idle' && (
-        <StartScreen onStart={startGame} />
+        <StartScreen onStart={startGame} leaderboardEntries={entries} />
       )}
 
       {gameState === 'playing' && (
@@ -74,6 +89,9 @@ export const AimTrainer = () => {
         <ResultScreen
           stats={stats}
           onPlayAgain={resetGame}
+          leaderboardEntries={entries}
+          newEntryId={newEntryId}
+          newRank={newRank}
         />
       )}
     </div>

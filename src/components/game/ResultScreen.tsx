@@ -1,14 +1,18 @@
-import { GameStats } from '@/types/game';
+import { GameStats, LeaderboardEntry } from '@/types/game';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Target, Clock, Crosshair, Zap, RotateCcw, Trophy, TrendingUp, TrendingDown } from 'lucide-react';
+import { Leaderboard } from './Leaderboard';
 
 interface ResultScreenProps {
   stats: GameStats;
   onPlayAgain: () => void;
+  leaderboardEntries: LeaderboardEntry[];
+  newEntryId?: string;
+  newRank?: number;
 }
 
-export const ResultScreen = ({ stats, onPlayAgain }: ResultScreenProps) => {
+export const ResultScreen = ({ stats, onPlayAgain, leaderboardEntries, newEntryId, newRank }: ResultScreenProps) => {
   const getPerformanceLevel = () => {
     if (stats.accuracy >= 90 && stats.avgReactionTime < 300) return { label: 'ELITE', color: 'text-success', glow: 'text-glow-primary' };
     if (stats.accuracy >= 80 && stats.avgReactionTime < 400) return { label: 'ADVANCED', color: 'text-primary', glow: 'text-glow-primary' };
@@ -191,6 +195,16 @@ export const ResultScreen = ({ stats, onPlayAgain }: ResultScreenProps) => {
               </div>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Leaderboard */}
+        <div className="w-full max-w-4xl mb-8">
+          {newRank && newRank <= 10 && (
+            <p className="font-mono text-sm text-primary text-center mb-4 text-glow-primary">
+              🎉 NEW HIGH SCORE! RANK #{newRank}
+            </p>
+          )}
+          <Leaderboard entries={leaderboardEntries} highlightId={newEntryId} />
         </div>
 
         {/* Play Again Button */}

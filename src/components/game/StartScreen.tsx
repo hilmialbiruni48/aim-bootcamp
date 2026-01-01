@@ -1,11 +1,14 @@
 import { Button } from '@/components/ui/button';
 import { Crosshair, Target, Zap, Timer } from 'lucide-react';
+import { LeaderboardEntry } from '@/types/game';
+import { Leaderboard } from './Leaderboard';
 
 interface StartScreenProps {
   onStart: () => void;
+  leaderboardEntries: LeaderboardEntry[];
 }
 
-export const StartScreen = ({ onStart }: StartScreenProps) => {
+export const StartScreen = ({ onStart, leaderboardEntries }: StartScreenProps) => {
   return (
     <div className="fixed inset-0 flex flex-col items-center justify-center bg-background overflow-hidden">
       {/* Animated background grid */}
@@ -92,11 +95,18 @@ export const StartScreen = ({ onStart }: StartScreenProps) => {
         </Button>
 
         {/* Instructions */}
-        <div className="mt-12 font-mono text-xs text-muted-foreground/60 space-y-1">
+        <div className="mt-8 font-mono text-xs text-muted-foreground/60 space-y-1">
           <p>[ CLICK TARGETS TO DESTROY ]</p>
           <p>[ MISS = -50 POINTS ]</p>
           <p>[ BUILD STREAKS FOR GLORY ]</p>
         </div>
+
+        {/* Leaderboard */}
+        {leaderboardEntries.length > 0 && (
+          <div className="mt-8 w-full max-w-sm mx-auto">
+            <Leaderboard entries={leaderboardEntries.slice(0, 5)} />
+          </div>
+        )}
       </div>
     </div>
   );
