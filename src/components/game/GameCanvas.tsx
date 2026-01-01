@@ -28,6 +28,10 @@ interface GameCanvasProps {
   gameState: 'idle' | 'playing' | 'finished';
 }
 
+interface CrosshairProps {
+  offsetTop: number;
+}
+
 export const GameCanvas = ({ targets, targetRadius, onHit, onMiss, gameState }: GameCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -45,12 +49,16 @@ export const GameCanvas = ({ targets, targetRadius, onHit, onMiss, gameState }: 
     muted: 'rgba(34, 211, 238, 0.1)',
   };
 
-  // Update dimensions on resize
+  // Update dimensions on resize - account for HUD offset (pt-16 = 64px)
   useEffect(() => {
     const updateDimensions = () => {
       if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect();
-        setDimensions({ width: rect.width, height: rect.height });
+        // Canvas starts below HUD, so height is window height minus HUD
+        setDimensions({ 
+          width: rect.width, 
+          height: window.innerHeight - 64 // Account for pt-16 HUD offset
+        });
       }
     };
 
@@ -251,6 +259,9 @@ export const GameCanvas = ({ targets, targetRadius, onHit, onMiss, gameState }: 
     };
   }, [dimensions, targets, gameState, targetRadius, colors]);
 
+  // The canvas starts at pt-16 (64px) from top, so the offset for crosshair accuracy
+  const HUD_OFFSET = 64;
+
   return (
     <div 
       ref={containerRef}
@@ -266,13 +277,13 @@ export const GameCanvas = ({ targets, targetRadius, onHit, onMiss, gameState }: 
       />
       
       {/* Custom crosshair cursor */}
-      {gameState === 'playing' && <Crosshair />}
+      {gameState === 'playing' && <Crosshair offsetTop={HUD_OFFSET} />}
     </div>
   );
 };
 
 // Custom crosshair component that follows the cursor
-const Crosshair = () => {
+const Crosshair = ({ offsetTop }: CrosshairProps) => {
   const [position, setPosition] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
@@ -293,17 +304,13 @@ const Crosshair = () => {
         transform: 'translate(-50%, -50%)',
       }}
     >
-      {/* Crosshair design */}
-      <svg width="24" height="24" viewBox="0 0 24 24" className="text-primary drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]">
-        {/* Vertical line */}
-        <line x1="12" y1="2" x2="12" y2="8" stroke="currentColor" strokeWidth="2" />
-        <line x1="12" y1="16" x2="12" y2="22" stroke="currentColor" strokeWidth="2" />
-        {/* Horizontal line */}
-        <line x1="2" y1="12" x2="8" y2="12" stroke="currentColor" strokeWidth="2" />
-        <line x1="16" y1="12" x2="22" y2="12" stroke="currentColor" strokeWidth="2" />
-        {/* Center dot */}
-        <circle cx="12" cy="12" r="2" fill="currentColor" />
-      </svg>
+      {/* Simple dot crosshair for precise aiming */}
+      <div 
+        className="w-2 h-2 rounded-full bg-primary"
+        style={{
+          boxShadow: '0 0 8px rgba(34, 211, 238, 0.8), 0 0 16px rgba(34, 211, 238, 0.4)',
+        }}
+      />
     </div>
   );
 };
