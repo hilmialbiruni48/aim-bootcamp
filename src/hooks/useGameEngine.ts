@@ -1,0 +1,179 @@
+import { useState, useCallback, useRef, useEffect } from 'react';
+import { Target, GameStats, GameState } from '@/types/game';
+
+const GAME_DURATION = 60;
+const TARGET_COUNT = 3;
+const HIT_SCORE = 100;
+const MISS_PENALTY = 50;
+
+const generateId = () => Math.random().toString(36).substr(2, 9);
+
+export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
+  const [gameState, setGameState] = useState<GameState>('idle');
+  const [timeLeft, setTimeLeft] = useState(GAME_DURATION);
+  const [targets, setTargets] = useState<Target[]>([]);
+  const [stats, setStats] = useState<GameStats>({
+    score: 0,
+    hits: 0,
+    misses: 0,
+    accuracy: 100,
+    streak: 0,
+    maxStreak: 0,
+    reactionTimes: [],
+    avgReactionTime: 0,
+    hitPositions: [],
+  });
+  
+  const timerRef = useRef<number | null>(null);
+  const targetRadius = 30;
+
+  const generateTarget = useCallback((): Target => {
+    const padding = targetRadius + 20;
+    const areaWidth = playAreaRef.current?.clientWidth || 800;
+    const areaHeight = playAreaRef.current?.clientHeight || 600;
+    
+    return {
+      id: generateId(),
+      x: padding + Math.random() * (areaWidth - 2 * padding),
+      y: padding + Math.random() * (areaHeight - 2 * padding),
+      spawnTime: performance.now(),
+    };
+  }, [playAreaRef, targetRadius]);
+
+  const initializeTargets = useCallback(() => {
+    const newTargets: Target[] = [];
+    for (let i = 0; i < TARGET_COUNT; i++) {
+      newTargets.push(generateTarget());
+    }
+    setTargets(newTargets);
+  }, [generateTarget]);
+
+  const startGame = useCallback(() => {
+    setGameState('playing');
+    setTimeLeft(GAME_DURATION);
+    setStats({
+      score: 0,
+      hits: 0,
+      misses: 0,
+      accuracy: 100,
+      streak: 0,
+      maxStreak: 0,
+      reactionTimes: [],
+      avgReactionTime: 0,
+      hitPositions: [],
+    });
+    initializeTargets();
+  }, [initializeTargets]);
+
+  const endGame = useCallback(() => {
+    setGameState('finished');
+    setTargets([]);
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const handleHit = useCallback((targetId: string) => {
+    const now = performance.now();
+    const target = targets.find(t => t.id === targetId);
+    
+    if (!target || gameState !== 'playing') return;
+
+    const reactionTime = now - target.spawnTime;
+    
+    setStats(prev => {
+      const newReactionTimes = [...prev.reactionTimes, reactionTime];
+      const newHits = prev.hits + 1;
+      const totalClicks = newHits + prev.misses;
+      const newStreak = prev.streak + 1;
+      const newMaxStreak = Math.max(prev.maxStreak, newStreak);
+      
+      return {
+        ...prev,
+        score: prev.score + HIT_SCORE,
+        hits: newHits,
+        accuracy: Math.round((newHits / totalClicks) * 100),
+        streak: newStreak,
+        maxStreak: newMaxStreak,
+        reactionTimes: newReactionTimes,
+        avgReactionTime: Math.round(
+          newReactionTimes.reduce((a, b) => a + b, 0) / newReactionTimes.length
+        ),
+        hitPositions: [...prev.hitPositions, { x: target.x, y: target.y }],
+      };
+    });
+
+    // Replace the hit target with a new one
+    setTargets(prev => 
+      prev.map(t => t.id === targetId ? generateTarget() : t)
+    );
+  }, [targets, gameState, generateTarget]);
+
+  const handleMiss = useCallback(() => {
+    if (gameState !== 'playing') return;
+
+    setStats(prev => {
+      const newMisses = prev.misses + 1;
+      const totalClicks = prev.hits + newMisses;
+      
+      return {
+        ...prev,
+        score: Math.max(0, prev.score - MISS_PENALTY),
+        misses: newMisses,
+        accuracy: prev.hits > 0 ? Math.round((prev.hits / totalClicks) * 100) : 0,
+        streak: 0,
+      };
+    });
+  }, [gameState]);
+
+  const resetGame = useCallback(() => {
+    setGameState('idle');
+    setTimeLeft(GAME_DURATION);
+    setTargets([]);
+    setStats({
+      score: 0,
+      hits: 0,
+      misses: 0,
+      accuracy: 100,
+      streak: 0,
+      maxStreak: 0,
+      reactionTimes: [],
+      avgReactionTime: 0,
+      hitPositions: [],
+    });
+  }, []);
+
+  // Timer effect
+  useEffect(() => {
+    if (gameState === 'playing') {
+      timerRef.current = window.setInterval(() => {
+        setTimeLeft(prev => {
+          if (prev <= 1) {
+            endGame();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+      }
+    };
+  }, [gameState, endGame]);
+
+  return {
+    gameState,
+    timeLeft,
+    targets,
+    stats,
+    targetRadius,
+    startGame,
+    handleHit,
+    handleMiss,
+    resetGame,
+  };
+};
