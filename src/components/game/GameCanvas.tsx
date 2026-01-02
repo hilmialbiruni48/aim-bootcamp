@@ -306,9 +306,9 @@ const Crosshair = ({ offsetTop }: CrosshairProps) => {
     >
       {/* Simple dot crosshair for precise aiming */}
       <div 
-        className="w-2 h-2 rounded-full bg-primary"
+        className="w-2 h-2 rounded-full bg-purple-500"
         style={{
-          boxShadow: '0 0 8px rgba(34, 211, 238, 0.8), 0 0 16px rgba(34, 211, 238, 0.4)',
+          boxShadow: '0 0 8px rgba(168, 85, 247, 0.8), 0 0 16px rgba(168, 85, 247, 0.4)',
         }}
       />
     </div>
