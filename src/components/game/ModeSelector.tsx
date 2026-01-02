@@ -1,5 +1,5 @@
 import { GameMode, GAME_MODES } from '@/types/game';
-import { Target, Zap, Crosshair, Move } from 'lucide-react';
+import { Target, Zap, Crosshair, Move, Timer } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ModeSelectorProps {
@@ -12,6 +12,7 @@ const modeIcons: Record<GameMode, React.ReactNode> = {
   precision: <Crosshair className="w-5 h-5" />,
   speed: <Zap className="w-5 h-5" />,
   tracking: <Move className="w-5 h-5" />,
+  reaction: <Timer className="w-5 h-5" />,
 };
 
 export const ModeSelector = ({ selectedMode, onSelectMode }: ModeSelectorProps) => {
