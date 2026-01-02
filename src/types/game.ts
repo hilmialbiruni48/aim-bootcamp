@@ -3,6 +3,8 @@ export interface Target {
   x: number;
   y: number;
   spawnTime: number;
+  vx?: number; // velocity x for tracking mode
+  vy?: number; // velocity y for tracking mode
 }
 
 export interface GameStats {
@@ -19,7 +21,7 @@ export interface GameStats {
 
 export type GameState = 'idle' | 'playing' | 'finished';
 
-export type GameMode = 'classic' | 'precision' | 'speed';
+export type GameMode = 'classic' | 'precision' | 'speed' | 'tracking';
 
 export interface GameModeConfig {
   name: string;
@@ -49,6 +51,13 @@ export const GAME_MODES: Record<GameMode, GameModeConfig> = {
     description: 'More targets, faster pace',
     targetRadius: 28,
     targetCount: 5,
+    duration: 45,
+  },
+  tracking: {
+    name: 'TRACKING',
+    description: 'Moving targets',
+    targetRadius: 32,
+    targetCount: 2,
     duration: 45,
   },
 };
