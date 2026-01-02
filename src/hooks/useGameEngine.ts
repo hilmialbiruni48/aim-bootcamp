@@ -28,18 +28,24 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
   const modeConfig = GAME_MODES[gameMode];
   const targetRadius = modeConfig.targetRadius;
 
-  const generateTarget = useCallback((): Target => {
+  const generateTarget = useCallback((mode: GameMode = gameMode): Target => {
     const padding = targetRadius + 20;
     const areaWidth = playAreaRef.current?.clientWidth || 800;
     const areaHeight = playAreaRef.current?.clientHeight || 600;
+    
+    const isTracking = mode === 'tracking';
+    const speed = 2 + Math.random() * 2; // Random speed between 2-4
+    const angle = Math.random() * Math.PI * 2; // Random direction
     
     return {
       id: generateId(),
       x: padding + Math.random() * (areaWidth - 2 * padding),
       y: padding + Math.random() * (areaHeight - 2 * padding),
       spawnTime: performance.now(),
+      vx: isTracking ? Math.cos(angle) * speed : undefined,
+      vy: isTracking ? Math.sin(angle) * speed : undefined,
     };
-  }, [playAreaRef, targetRadius]);
+  }, [playAreaRef, targetRadius, gameMode]);
 
   const initializeTargets = useCallback((targetCount: number) => {
     const newTargets: Target[] = [];
@@ -167,6 +173,41 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
       }
     };
   }, [gameState, endGame]);
+
+  // Target movement effect for tracking mode
+  useEffect(() => {
+    if (gameState !== 'playing' || gameMode !== 'tracking') return;
+
+    const moveTargets = () => {
+      const areaWidth = playAreaRef.current?.clientWidth || 800;
+      const areaHeight = playAreaRef.current?.clientHeight || 600;
+      const padding = targetRadius + 20;
+
+      setTargets(prev => prev.map(target => {
+        if (target.vx === undefined || target.vy === undefined) return target;
+
+        let newX = target.x + target.vx;
+        let newY = target.y + target.vy;
+        let newVx = target.vx;
+        let newVy = target.vy;
+
+        // Bounce off walls
+        if (newX < padding || newX > areaWidth - padding) {
+          newVx = -newVx;
+          newX = Math.max(padding, Math.min(areaWidth - padding, newX));
+        }
+        if (newY < padding || newY > areaHeight - padding) {
+          newVy = -newVy;
+          newY = Math.max(padding, Math.min(areaHeight - padding, newY));
+        }
+
+        return { ...target, x: newX, y: newY, vx: newVx, vy: newVy };
+      }));
+    };
+
+    const intervalId = setInterval(moveTargets, 16); // ~60fps
+    return () => clearInterval(intervalId);
+  }, [gameState, gameMode, targetRadius, playAreaRef]);
 
   return {
     gameState,
