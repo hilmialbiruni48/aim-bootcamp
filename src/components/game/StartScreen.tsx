@@ -1,14 +1,19 @@
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Crosshair, Target, Zap, Timer } from 'lucide-react';
-import { LeaderboardEntry } from '@/types/game';
+import { LeaderboardEntry, GameMode, GAME_MODES } from '@/types/game';
 import { Leaderboard } from './Leaderboard';
+import { ModeSelector } from './ModeSelector';
 
 interface StartScreenProps {
-  onStart: () => void;
+  onStart: (mode: GameMode) => void;
   leaderboardEntries: LeaderboardEntry[];
 }
 
 export const StartScreen = ({ onStart, leaderboardEntries }: StartScreenProps) => {
+  const [selectedMode, setSelectedMode] = useState<GameMode>('classic');
+  const modeConfig = GAME_MODES[selectedMode];
+  
   return (
     <div className="fixed inset-0 flex flex-col items-center justify-center bg-background overflow-hidden">
       {/* Animated background grid */}
@@ -68,15 +73,21 @@ export const StartScreen = ({ onStart, leaderboardEntries }: StartScreenProps) =
           // TEST YOUR REACTION TIME & ACCURACY
         </p>
 
+        {/* Mode selector */}
+        <div className="mb-8">
+          <p className="font-mono text-xs text-muted-foreground mb-4">// SELECT MODE</p>
+          <ModeSelector selectedMode={selectedMode} onSelectMode={setSelectedMode} />
+        </div>
+
         {/* Stats preview */}
-        <div className="flex justify-center gap-8 mb-12">
+        <div className="flex justify-center gap-8 mb-8">
           <div className="flex flex-col items-center">
             <Target className="w-6 h-6 text-primary mb-2" />
-            <span className="font-mono text-xs text-muted-foreground">3 TARGETS</span>
+            <span className="font-mono text-xs text-muted-foreground">{modeConfig.targetCount} TARGETS</span>
           </div>
           <div className="flex flex-col items-center">
             <Timer className="w-6 h-6 text-primary mb-2" />
-            <span className="font-mono text-xs text-muted-foreground">60 SECONDS</span>
+            <span className="font-mono text-xs text-muted-foreground">{modeConfig.duration} SECONDS</span>
           </div>
           <div className="flex flex-col items-center">
             <Zap className="w-6 h-6 text-primary mb-2" />
@@ -86,12 +97,12 @@ export const StartScreen = ({ onStart, leaderboardEntries }: StartScreenProps) =
 
         {/* Start button */}
         <Button
-          onClick={onStart}
+          onClick={() => onStart(selectedMode)}
           size="xl"
           variant="cyber"
           className="animate-pulse-glow"
         >
-          START TASK
+          START {modeConfig.name}
         </Button>
 
         {/* Instructions */}

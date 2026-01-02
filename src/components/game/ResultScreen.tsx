@@ -1,4 +1,4 @@
-import { GameStats, LeaderboardEntry } from '@/types/game';
+import { GameStats, LeaderboardEntry, GameMode, GAME_MODES } from '@/types/game';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Target, Clock, Crosshair, Zap, RotateCcw, Trophy, TrendingUp, TrendingDown } from 'lucide-react';
@@ -6,13 +6,15 @@ import { Leaderboard } from './Leaderboard';
 
 interface ResultScreenProps {
   stats: GameStats;
+  gameMode: GameMode;
   onPlayAgain: () => void;
   leaderboardEntries: LeaderboardEntry[];
   newEntryId?: string;
   newRank?: number;
 }
 
-export const ResultScreen = ({ stats, onPlayAgain, leaderboardEntries, newEntryId, newRank }: ResultScreenProps) => {
+export const ResultScreen = ({ stats, gameMode, onPlayAgain, leaderboardEntries, newEntryId, newRank }: ResultScreenProps) => {
+  const modeConfig = GAME_MODES[gameMode];
   const getPerformanceLevel = () => {
     if (stats.accuracy >= 90 && stats.avgReactionTime < 300) return { label: 'ELITE', color: 'text-success', glow: 'text-glow-primary' };
     if (stats.accuracy >= 80 && stats.avgReactionTime < 400) return { label: 'ADVANCED', color: 'text-primary', glow: 'text-glow-primary' };
@@ -43,6 +45,7 @@ export const ResultScreen = ({ stats, onPlayAgain, leaderboardEntries, newEntryI
         {/* Header */}
         <div className="text-center mb-8">
           <Trophy className={`w-16 h-16 mx-auto mb-4 ${performance.color}`} />
+          <p className="font-mono text-xs text-primary mb-2">{modeConfig.name} MODE</p>
           <h1 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-2 tracking-wider">
             MISSION COMPLETE
           </h1>
