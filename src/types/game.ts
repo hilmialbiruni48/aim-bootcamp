@@ -21,7 +21,7 @@ export interface GameStats {
 
 export type GameState = 'idle' | 'playing' | 'finished';
 
-export type GameMode = 'classic' | 'precision' | 'speed' | 'tracking';
+export type GameMode = 'classic' | 'precision' | 'speed' | 'tracking' | 'reaction';
 
 export interface GameModeConfig {
   name: string;
@@ -59,6 +59,13 @@ export const GAME_MODES: Record<GameMode, GameModeConfig> = {
     targetRadius: 32,
     targetCount: 2,
     duration: 45,
+  },
+  reaction: {
+    name: 'REACTION',
+    description: 'Single target, fastest click',
+    targetRadius: 35,
+    targetCount: 1,
+    duration: 30,
   },
 };
 
