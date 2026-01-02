@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { LeaderboardEntry, GameStats } from '@/types/game';
 
-const STORAGE_KEY = 'reflex-protocol-leaderboard';
+const STORAGE_KEY = 'aim-bootcamp-leaderboard';
 const MAX_ENTRIES = 10;
 
 export const useLeaderboard = () => {

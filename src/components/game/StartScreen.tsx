@@ -60,10 +60,10 @@ export const StartScreen = ({ onStart, leaderboardEntries }: StartScreenProps) =
 
         {/* Title */}
         <h1 className="font-display text-5xl md:text-7xl font-black text-foreground mb-2 tracking-wider text-glow-primary">
-          REFLEX
+          AIM
         </h1>
         <h2 className="font-display text-3xl md:text-5xl font-bold text-primary mb-8 tracking-widest">
-          PROTOCOL
+          BOOTCAMP
         </h2>
 
         {/* Subtitle */}

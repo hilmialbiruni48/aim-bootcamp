@@ -6,6 +6,7 @@ import { StartScreen } from './StartScreen';
 import { HUD } from './HUD';
 import { GameCanvas } from './GameCanvas';
 import { ResultScreen } from './ResultScreen';
+import { PauseMenu } from './PauseMenu';
 import { GameMode } from '@/types/game';
 
 export const AimTrainer = () => {
@@ -15,7 +16,7 @@ export const AimTrainer = () => {
   const prevGameState = useRef<string>('idle');
   const [newEntryId, setNewEntryId] = useState<string | undefined>();
   const [newRank, setNewRank] = useState<number | undefined>();
-  
+
   const {
     gameState,
     gameMode,
@@ -27,6 +28,9 @@ export const AimTrainer = () => {
     handleHit,
     handleMiss,
     resetGame,
+    pauseGame,
+    resumeGame,
+    backToLobby,
   } = useGameEngine(playAreaRef as React.RefObject<HTMLElement>);
 
   const handleStartGame = useCallback((mode: GameMode) => {
@@ -47,7 +51,7 @@ export const AimTrainer = () => {
         if (rank > 0) {
           setNewRank(rank);
           // Get the newest entry ID
-          const latestEntries = JSON.parse(localStorage.getItem('reflex-protocol-leaderboard') || '[]');
+          const latestEntries = JSON.parse(localStorage.getItem('aim-bootcamp-leaderboard') || '[]');
           const newEntry = latestEntries.find((e: { score: number }) => e.score === stats.score);
           if (newEntry) setNewEntryId(newEntry.id);
         }
@@ -67,6 +71,36 @@ export const AimTrainer = () => {
     handleMiss();
   }, [handleMiss, playMissSound]);
 
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (gameState === 'playing' && e.key === 'Escape') {
+        e.preventDefault();
+        pauseGame();
+      } else if (gameState === 'paused') {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          resumeGame();
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          resetGame();
+          startGame(gameMode);
+        } else if (e.key === 'q' || e.key === 'Q') {
+          e.preventDefault();
+          backToLobby();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [gameState, pauseGame, resumeGame, resetGame, startGame, gameMode, backToLobby]);
+
+  const handleRestartFromPause = useCallback(() => {
+    resetGame();
+    startGame(gameMode);
+  }, [resetGame, startGame, gameMode]);
+
   return (
     <div ref={playAreaRef} className="fixed inset-0 overflow-hidden">
       {gameState === 'idle' && (
@@ -80,6 +114,8 @@ export const AimTrainer = () => {
             timeLeft={timeLeft}
             accuracy={stats.accuracy}
             streak={stats.streak}
+            onPause={pauseGame}
+            onBackToLobby={backToLobby}
           />
           <GameCanvas
             targets={targets}
@@ -89,6 +125,17 @@ export const AimTrainer = () => {
             gameState={gameState}
           />
         </>
+      )}
+
+      {gameState === 'paused' && (
+        <PauseMenu
+          stats={stats}
+          timeLeft={timeLeft}
+          gameMode={gameMode}
+          onResume={resumeGame}
+          onRestart={handleRestartFromPause}
+          onBackToLobby={backToLobby}
+        />
       )}
 
       {gameState === 'finished' && (

@@ -1,14 +1,17 @@
 import { GameStats } from '@/types/game';
-import { Target, Clock, Crosshair, Zap } from 'lucide-react';
+import { Target, Clock, Crosshair, Zap, Pause, Home } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface HUDProps {
   score: number;
   timeLeft: number;
   accuracy: number;
   streak: number;
+  onPause?: () => void;
+  onBackToLobby?: () => void;
 }
 
-export const HUD = ({ score, timeLeft, accuracy, streak }: HUDProps) => {
+export const HUD = ({ score, timeLeft, accuracy, streak, onPause, onBackToLobby }: HUDProps) => {
   const isLowTime = timeLeft <= 10;
 
   return (
@@ -31,9 +34,8 @@ export const HUD = ({ score, timeLeft, accuracy, streak }: HUDProps) => {
             <Clock className={`w-5 h-5 ${isLowTime ? 'text-destructive animate-pulse' : 'text-primary'}`} />
             <div className="text-left">
               <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Time</p>
-              <p className={`font-mono text-2xl font-bold tracking-wider ${
-                isLowTime ? 'text-destructive text-glow-destructive' : 'text-foreground'
-              }`}>
+              <p className={`font-mono text-2xl font-bold tracking-wider ${isLowTime ? 'text-destructive text-glow-destructive' : 'text-foreground'
+                }`}>
                 {timeLeft.toString().padStart(2, '0')}s
               </p>
             </div>
@@ -55,15 +57,44 @@ export const HUD = ({ score, timeLeft, accuracy, streak }: HUDProps) => {
             <Zap className={`w-5 h-5 ${streak >= 5 ? 'text-success' : 'text-primary'}`} />
             <div className="text-left">
               <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Streak</p>
-              <p className={`font-mono text-2xl font-bold tracking-wider ${
-                streak >= 10 ? 'text-success text-glow-primary' : 
-                streak >= 5 ? 'text-success' : 'text-foreground'
-              }`}>
+              <p className={`font-mono text-2xl font-bold tracking-wider ${streak >= 10 ? 'text-success text-glow-primary' :
+                  streak >= 5 ? 'text-success' : 'text-foreground'
+                }`}>
                 x{streak}
               </p>
             </div>
           </div>
         </div>
+
+        {/* Control Buttons */}
+        {(onPause || onBackToLobby) && (
+          <div className="absolute right-4 top-1/2 -translate-y-1/2 flex gap-2 pointer-events-auto">
+            {onPause && (
+              <Button
+                onClick={onPause}
+                size="sm"
+                variant="outline"
+                className="font-mono text-xs"
+                title="Pause (ESC)"
+              >
+                <Pause className="w-4 h-4 mr-1" />
+                PAUSE
+              </Button>
+            )}
+            {onBackToLobby && (
+              <Button
+                onClick={onBackToLobby}
+                size="sm"
+                variant="outline"
+                className="font-mono text-xs"
+                title="Back to Lobby"
+              >
+                <Home className="w-4 h-4 mr-1" />
+                LOBBY
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

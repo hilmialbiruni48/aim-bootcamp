@@ -1,7 +1,9 @@
 {
-  "name": "vite_react_shadcn_ts",
+  "name": "aim-bootcamp",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "author": "Biru 🔵",
+  "license": "Copyright © 2025 Biru",
   "type": "module",
   "scripts": {
     "dev": "vite",

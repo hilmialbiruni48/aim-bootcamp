@@ -22,9 +22,10 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
     avgReactionTime: 0,
     hitPositions: [],
   });
-  
+  const [pausedTimeLeft, setPausedTimeLeft] = useState<number | null>(null);
+
   const timerRef = useRef<number | null>(null);
-  
+
   const modeConfig = GAME_MODES[gameMode];
   const targetRadius = modeConfig.targetRadius;
 
@@ -32,11 +33,11 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
     const padding = targetRadius + 20;
     const areaWidth = playAreaRef.current?.clientWidth || 800;
     const areaHeight = playAreaRef.current?.clientHeight || 600;
-    
+
     const isTracking = mode === 'tracking';
     const speed = 2 + Math.random() * 2; // Random speed between 2-4
     const angle = Math.random() * Math.PI * 2; // Random direction
-    
+
     return {
       id: generateId(),
       x: padding + Math.random() * (areaWidth - 2 * padding),
@@ -86,18 +87,18 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
   const handleHit = useCallback((targetId: string) => {
     const now = performance.now();
     const target = targets.find(t => t.id === targetId);
-    
+
     if (!target || gameState !== 'playing') return;
 
     const reactionTime = now - target.spawnTime;
-    
+
     setStats(prev => {
       const newReactionTimes = [...prev.reactionTimes, reactionTime];
       const newHits = prev.hits + 1;
       const totalClicks = newHits + prev.misses;
       const newStreak = prev.streak + 1;
       const newMaxStreak = Math.max(prev.maxStreak, newStreak);
-      
+
       return {
         ...prev,
         score: prev.score + HIT_SCORE,
@@ -114,7 +115,7 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
     });
 
     // Replace the hit target with a new one
-    setTargets(prev => 
+    setTargets(prev =>
       prev.map(t => t.id === targetId ? generateTarget() : t)
     );
   }, [targets, gameState, generateTarget]);
@@ -125,7 +126,7 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
     setStats(prev => {
       const newMisses = prev.misses + 1;
       const totalClicks = prev.hits + newMisses;
-      
+
       return {
         ...prev,
         score: Math.max(0, prev.score - MISS_PENALTY),
@@ -152,6 +153,25 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
       hitPositions: [],
     });
   }, [gameMode]);
+
+  const pauseGame = useCallback(() => {
+    if (gameState !== 'playing') return;
+    setGameState('paused');
+    setPausedTimeLeft(timeLeft);
+  }, [gameState, timeLeft]);
+
+  const resumeGame = useCallback(() => {
+    if (gameState !== 'paused') return;
+    setGameState('playing');
+    if (pausedTimeLeft !== null) {
+      setTimeLeft(pausedTimeLeft);
+      setPausedTimeLeft(null);
+    }
+  }, [gameState, pausedTimeLeft]);
+
+  const backToLobby = useCallback(() => {
+    resetGame();
+  }, [resetGame]);
 
   // Timer effect
   useEffect(() => {
@@ -220,5 +240,8 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
     handleHit,
     handleMiss,
     resetGame,
+    pauseGame,
+    resumeGame,
+    backToLobby,
   };
 };

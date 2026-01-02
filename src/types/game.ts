@@ -19,7 +19,7 @@ export interface GameStats {
   hitPositions: { x: number; y: number }[];
 }
 
-export type GameState = 'idle' | 'playing' | 'finished';
+export type GameState = 'idle' | 'playing' | 'paused' | 'finished';
 
 export type GameMode = 'classic' | 'precision' | 'speed' | 'tracking' | 'reaction';
 
