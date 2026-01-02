@@ -19,6 +19,40 @@ export interface GameStats {
 
 export type GameState = 'idle' | 'playing' | 'finished';
 
+export type GameMode = 'classic' | 'precision' | 'speed';
+
+export interface GameModeConfig {
+  name: string;
+  description: string;
+  targetRadius: number;
+  targetCount: number;
+  duration: number;
+}
+
+export const GAME_MODES: Record<GameMode, GameModeConfig> = {
+  classic: {
+    name: 'CLASSIC',
+    description: 'Standard training mode',
+    targetRadius: 30,
+    targetCount: 3,
+    duration: 60,
+  },
+  precision: {
+    name: 'PRECISION',
+    description: 'Smaller targets for accuracy',
+    targetRadius: 18,
+    targetCount: 3,
+    duration: 60,
+  },
+  speed: {
+    name: 'SPEED',
+    description: 'More targets, faster pace',
+    targetRadius: 28,
+    targetCount: 5,
+    duration: 45,
+  },
+};
+
 export interface LeaderboardEntry {
   id: string;
   score: number;
@@ -26,4 +60,5 @@ export interface LeaderboardEntry {
   avgReactionTime: number;
   maxStreak: number;
   date: string;
+  mode?: GameMode;
 }

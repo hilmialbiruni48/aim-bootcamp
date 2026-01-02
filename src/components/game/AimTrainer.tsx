@@ -6,6 +6,7 @@ import { StartScreen } from './StartScreen';
 import { HUD } from './HUD';
 import { GameCanvas } from './GameCanvas';
 import { ResultScreen } from './ResultScreen';
+import { GameMode } from '@/types/game';
 
 export const AimTrainer = () => {
   const playAreaRef = useRef<HTMLDivElement>(null);
@@ -17,6 +18,7 @@ export const AimTrainer = () => {
   
   const {
     gameState,
+    gameMode,
     timeLeft,
     targets,
     stats,
@@ -26,6 +28,10 @@ export const AimTrainer = () => {
     handleMiss,
     resetGame,
   } = useGameEngine(playAreaRef as React.RefObject<HTMLElement>);
+
+  const handleStartGame = useCallback((mode: GameMode) => {
+    startGame(mode);
+  }, [startGame]);
 
   // Play sound effects on game state changes and save to leaderboard
   useEffect(() => {
@@ -64,7 +70,7 @@ export const AimTrainer = () => {
   return (
     <div ref={playAreaRef} className="fixed inset-0 overflow-hidden">
       {gameState === 'idle' && (
-        <StartScreen onStart={startGame} leaderboardEntries={entries} />
+        <StartScreen onStart={handleStartGame} leaderboardEntries={entries} />
       )}
 
       {gameState === 'playing' && (
@@ -88,6 +94,7 @@ export const AimTrainer = () => {
       {gameState === 'finished' && (
         <ResultScreen
           stats={stats}
+          gameMode={gameMode}
           onPlayAgain={resetGame}
           leaderboardEntries={entries}
           newEntryId={newEntryId}

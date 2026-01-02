@@ -1,8 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { Target, GameStats, GameState } from '@/types/game';
+import { Target, GameStats, GameState, GameMode, GAME_MODES } from '@/types/game';
 
-const GAME_DURATION = 60;
-const TARGET_COUNT = 3;
 const HIT_SCORE = 100;
 const MISS_PENALTY = 50;
 
@@ -10,7 +8,8 @@ const generateId = () => Math.random().toString(36).substr(2, 9);
 
 export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
   const [gameState, setGameState] = useState<GameState>('idle');
-  const [timeLeft, setTimeLeft] = useState(GAME_DURATION);
+  const [gameMode, setGameMode] = useState<GameMode>('classic');
+  const [timeLeft, setTimeLeft] = useState(GAME_MODES.classic.duration);
   const [targets, setTargets] = useState<Target[]>([]);
   const [stats, setStats] = useState<GameStats>({
     score: 0,
@@ -25,7 +24,9 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
   });
   
   const timerRef = useRef<number | null>(null);
-  const targetRadius = 30;
+  
+  const modeConfig = GAME_MODES[gameMode];
+  const targetRadius = modeConfig.targetRadius;
 
   const generateTarget = useCallback((): Target => {
     const padding = targetRadius + 20;
@@ -40,17 +41,19 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
     };
   }, [playAreaRef, targetRadius]);
 
-  const initializeTargets = useCallback(() => {
+  const initializeTargets = useCallback((targetCount: number) => {
     const newTargets: Target[] = [];
-    for (let i = 0; i < TARGET_COUNT; i++) {
+    for (let i = 0; i < targetCount; i++) {
       newTargets.push(generateTarget());
     }
     setTargets(newTargets);
   }, [generateTarget]);
 
-  const startGame = useCallback(() => {
+  const startGame = useCallback((mode: GameMode = 'classic') => {
+    setGameMode(mode);
+    const config = GAME_MODES[mode];
     setGameState('playing');
-    setTimeLeft(GAME_DURATION);
+    setTimeLeft(config.duration);
     setStats({
       score: 0,
       hits: 0,
@@ -62,7 +65,7 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
       avgReactionTime: 0,
       hitPositions: [],
     });
-    initializeTargets();
+    initializeTargets(config.targetCount);
   }, [initializeTargets]);
 
   const endGame = useCallback(() => {
@@ -129,7 +132,7 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
 
   const resetGame = useCallback(() => {
     setGameState('idle');
-    setTimeLeft(GAME_DURATION);
+    setTimeLeft(GAME_MODES[gameMode].duration);
     setTargets([]);
     setStats({
       score: 0,
@@ -142,7 +145,7 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
       avgReactionTime: 0,
       hitPositions: [],
     });
-  }, []);
+  }, [gameMode]);
 
   // Timer effect
   useEffect(() => {
@@ -167,6 +170,7 @@ export const useGameEngine = (playAreaRef: React.RefObject<HTMLElement>) => {
 
   return {
     gameState,
+    gameMode,
     timeLeft,
     targets,
     stats,
