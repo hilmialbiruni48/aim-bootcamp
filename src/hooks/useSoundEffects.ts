@@ -1,108 +1,125 @@
 import { useCallback, useRef } from 'react';
 
-// Web Audio API-based sound effects for optimal performance
-export const useSoundEffects = () => {
-  const audioContextRef = useRef<AudioContext | null>(null);
+// Web Audio API synthesizer with streak pitch scaling and mobile resume support
+export const useSoundEffects = (enabled: boolean) => {
+  const ctxRef = useRef<AudioContext | null>(null);
 
-  const getAudioContext = useCallback(() => {
-    if (!audioContextRef.current) {
-      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+  const getCtx = useCallback(() => {
+    if (!enabled) return null;
+    if (!ctxRef.current) {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return null;
+      ctxRef.current = new AudioCtx();
     }
-    return audioContextRef.current;
-  }, []);
+    if (ctxRef.current.state === 'suspended') {
+      void ctxRef.current.resume();
+    }
+    return ctxRef.current;
+  }, [enabled]);
 
-  // Play a satisfying 'ding' sound on hit
-  const playHitSound = useCallback(() => {
-    const ctx = getAudioContext();
-    const oscillator = ctx.createOscillator();
-    const gainNode = ctx.createGain();
+  // Call from user gesture so iOS/Safari unlocks audio before countdown finishes
+  const unlockAudio = useCallback(() => {
+    getCtx();
+  }, [getCtx]);
 
-    oscillator.connect(gainNode);
-    gainNode.connect(ctx.destination);
+  const playHitSound = useCallback(
+    (streak = 1) => {
+      const ctx = getCtx();
+      if (!ctx) return;
 
-    oscillator.type = 'sine';
-    oscillator.frequency.setValueAtTime(880, ctx.currentTime); // A5
-    oscillator.frequency.exponentialRampToValueAtTime(1760, ctx.currentTime + 0.05); // A6
+      const t = ctx.currentTime;
+      // Subtle Aim Lab-style crisp pop + rising harmonic with streak
+      const semitones = Math.min(12, Math.floor((streak - 1) / 2));
+      const pitchMult = Math.pow(2, semitones / 12);
 
-    gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520 * pitchMult, t);
+      osc.frequency.exponentialRampToValueAtTime(1040 * pitchMult, t + 0.045);
 
-    oscillator.start(ctx.currentTime);
-    oscillator.stop(ctx.currentTime + 0.15);
-  }, [getAudioContext]);
+      gain.gain.setValueAtTime(0.22, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
 
-  // Play an error buzz on miss
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.12);
+
+      // Tiny high-frequency glass snap for shatter feel
+      const snap = ctx.createOscillator();
+      const snapGain = ctx.createGain();
+      snap.type = 'sine';
+      snap.frequency.setValueAtTime(1480 * pitchMult, t);
+      snapGain.gain.setValueAtTime(0.08, t);
+      snapGain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+      snap.connect(snapGain);
+      snapGain.connect(ctx.destination);
+      snap.start(t);
+      snap.stop(t + 0.055);
+    },
+    [getCtx]
+  );
+
   const playMissSound = useCallback(() => {
-    const ctx = getAudioContext();
-    const oscillator = ctx.createOscillator();
-    const gainNode = ctx.createGain();
+    const ctx = getCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(165, t);
+    osc.frequency.exponentialRampToValueAtTime(92, t + 0.085);
+    gain.gain.setValueAtTime(0.09, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.095);
+  }, [getCtx]);
 
-    oscillator.connect(gainNode);
-    gainNode.connect(ctx.destination);
+  const playCountdownTick = useCallback(
+    (final = false) => {
+      const ctx = getCtx();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(final ? 880 : 440, t);
+      gain.gain.setValueAtTime(0.14, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + (final ? 0.22 : 0.1));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + (final ? 0.24 : 0.11));
+    },
+    [getCtx]
+  );
 
-    oscillator.type = 'sawtooth';
-    oscillator.frequency.setValueAtTime(150, ctx.currentTime);
-    oscillator.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.1);
-
-    gainNode.gain.setValueAtTime(0.15, ctx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
-
-    oscillator.start(ctx.currentTime);
-    oscillator.stop(ctx.currentTime + 0.1);
-  }, [getAudioContext]);
-
-  // Play game start sound - rising tone
-  const playStartSound = useCallback(() => {
-    const ctx = getAudioContext();
-    const oscillator = ctx.createOscillator();
-    const gainNode = ctx.createGain();
-
-    oscillator.connect(gainNode);
-    gainNode.connect(ctx.destination);
-
-    oscillator.type = 'sine';
-    oscillator.frequency.setValueAtTime(220, ctx.currentTime); // A3
-    oscillator.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.15); // A4
-    oscillator.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.3); // A5
-
-    gainNode.gain.setValueAtTime(0.2, ctx.currentTime);
-    gainNode.gain.setValueAtTime(0.2, ctx.currentTime + 0.25);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
-
-    oscillator.start(ctx.currentTime);
-    oscillator.stop(ctx.currentTime + 0.4);
-  }, [getAudioContext]);
-
-  // Play game end sound - descending tone
   const playEndSound = useCallback(() => {
-    const ctx = getAudioContext();
-    
-    // Play a chord
-    const frequencies = [523.25, 659.25, 783.99]; // C5, E5, G5
-    
-    frequencies.forEach((freq, i) => {
-      const oscillator = ctx.createOscillator();
-      const gainNode = ctx.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(ctx.destination);
-
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(freq, ctx.currentTime);
-
-      gainNode.gain.setValueAtTime(0.15, ctx.currentTime);
-      gainNode.gain.setValueAtTime(0.15, ctx.currentTime + 0.3);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.8);
-
-      oscillator.start(ctx.currentTime + i * 0.05);
-      oscillator.stop(ctx.currentTime + 0.8);
+    const ctx = getCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t + i * 0.06);
+      gain.gain.setValueAtTime(0.12, t + i * 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.06 + 0.55);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t + i * 0.06);
+      osc.stop(t + i * 0.06 + 0.6);
     });
-  }, [getAudioContext]);
+  }, [getCtx]);
 
   return {
+    unlockAudio,
     playHitSound,
     playMissSound,
-    playStartSound,
+    playCountdownTick,
     playEndSound,
   };
 };
